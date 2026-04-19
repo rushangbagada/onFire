@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Pusher from "pusher-js";
 import { IncidentCard } from "@/components/IncidentCard";
 import { FloorMap } from "@/components/FloorMap";
@@ -10,6 +10,32 @@ export default function Dashboard() {
   const router = useRouter();
   const [incidents, setIncidents] = useState<any[]>([]);
   const userRole = "ADMIN"; // Replace with session role in fully wired version
+
+  const clickCount = useRef(0);
+  const lastClickTime = useRef(0);
+
+  const handleLogoClick = async () => {
+    const now = Date.now();
+    if (now - lastClickTime.current > 2000) {
+      clickCount.current = 1;
+    } else {
+      clickCount.current += 1;
+      if (clickCount.current >= 3) {
+        clickCount.current = 0;
+        await fetch("/api/ml/predict", {
+           method: "POST",
+           headers: { "Content-Type": "application/json" },
+           body: JSON.stringify({
+             hotelId: "DEMO-HOTEL-ID",
+             roomNumber: "LOBBY",
+             videoThreatScore: 0.99,
+             audioTranscript: "Covert SOS triggered via front desk terminal"
+           })
+        });
+      }
+    }
+    lastClickTime.current = now;
+  };
 
   useEffect(() => {
     // Initial fetch
@@ -58,15 +84,39 @@ export default function Dashboard() {
     <div className="min-h-screen bg-black text-white p-6 font-mono selection:bg-zinc-800">
       <header className="flex justify-between items-center mb-8 border-b border-zinc-800 pb-6 uppercase tracking-widest text-sm">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-white text-black flex items-center justify-center font-bold text-2xl">S</div>
+          <div 
+            className="w-12 h-12 bg-white text-black flex items-center justify-center font-bold text-2xl cursor-pointer select-none active:bg-zinc-300 transition-colors"
+            onClick={handleLogoClick}
+          >
+            S
+          </div>
           <div>
              <div className="font-bold text-lg tracking-normal">SENTINEL COMMAND</div>
              <div className="text-zinc-500 text-xs">GRAND SENTINEL PALACE</div>
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-emerald-500 font-bold">OPR. SMITH [{userRole}]</div>
-          <button className="text-zinc-600 text-xs hover:text-white mt-1 uppercase" onClick={() => {}}>Sign Out</button>
+        <div className="text-right flex items-center gap-4">
+          <button 
+            className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold tracking-widest rounded shadow-[0_0_15px_rgba(220,38,38,0.5)] active:scale-95 transition-all uppercase text-xs"
+            onClick={async () => {
+              await fetch("/api/ml/predict", {
+                 method: "POST",
+                 headers: { "Content-Type": "application/json" },
+                 body: JSON.stringify({
+                   hotelId: "DEMO-HOTEL-ID",
+                   roomNumber: "COMMAND-CENTER",
+                   videoThreatScore: 0.99,
+                   audioTranscript: "MANUAL ONE-CLICK OVERRIDE DISPATCH"
+                 })
+              });
+            }}
+          >
+            DISPATCH SOS
+          </button>
+          <div>
+            <div className="text-emerald-500 font-bold">OPR. SMITH [{userRole}]</div>
+            <button className="text-zinc-600 text-xs hover:text-white mt-1 uppercase w-full text-right" onClick={() => {}}>Sign Out</button>
+          </div>
         </div>
       </header>
 

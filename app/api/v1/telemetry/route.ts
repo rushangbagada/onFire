@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     
     if (!hotelId) return NextResponse.json({ ok: false }, { status: 400 });
 
-    const { data: incident, error } = await supabase.from("Incident").insert({
+    const { data: incidentData, error } = await supabase.from("Incident").insert({
       hotelId,
       guestId,
       roomNumber,
@@ -51,6 +51,8 @@ export async function POST(req: Request) {
       severity: "MEDIUM",
       encryptedPayload: data,
     }).select().single();
+
+    const incident: any = incidentData;
 
     if (error || !incident) {
        console.error("Failed to create incident:", error);
