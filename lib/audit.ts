@@ -10,7 +10,7 @@ export async function logAudit(
   ipAddress: string | null = null
 ) {
   try {
-    await supabase.from("AuditLog").insert({
+    await (supabase.from("AuditLog") as any).insert({
       actorId,
       actorName,
       action,

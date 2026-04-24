@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/app/api/auth/[...nextauth]/route";
+import { auth } from "@/auth";
 import { supabase } from "@/lib/supabase";
 import { canViewEvidence } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";

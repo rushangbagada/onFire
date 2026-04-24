@@ -5,7 +5,7 @@ export async function POST(req: Request) {
   try {
     const { gatewayId, signalData } = await req.json();
 
-    const { data: gw, error: updateError } = await supabase.from("BLEGateway")
+    const { data: gw, error: updateError } = await (supabase.from("BLEGateway") as any)
       .update({ lastPingAt: new Date().toISOString(), status: "ONLINE" })
       .eq("id", gatewayId)
       .select()
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     if (updateError || !gw) throw updateError;
 
     if (signalData?.pattern === "TRIPLE_TAP") {
-      const { data: incident, error: insertError } = await supabase.from("Incident").insert({
+      const { data: incident, error: insertError } = await (supabase.from("Incident") as any).insert({
         hotelId: gw.hotelId,
         guestId: signalData.deviceId,
         roomNumber: `F${gw.floor}-Z${gw.zone}`,

@@ -1,68 +1,89 @@
-# SENTINEL-STAY
+# 🛡️ Sentinel: AI-Driven Emergency Response System
 
-A covert, encrypted, tamper-resistant crisis response system for hospitality venues. Built on Next.js 14, this platform provides guests with disguised emergency beacons embedded seamlessly within standard hotel applications (e.g., room service, digital concierge) while offering security staff a tactical, highly secure command dashboard for incident response.
+Sentinel is a next-generation command-and-control dashboard designed for hospitality and industrial security. It integrates **VideoMAE Deep Learning** with real-time telemetry to provide instantaneous criminal activity detection and automated tactical dispatch.
 
-The system is designed to operate stealthily under duress, ensuring arbitrary actors cannot identify, intercept, or cancel an SOS trigger from the client device. Security is maximized via AES-256-GCM encryption, granular Role-Based Access Control, and an immutable evidence vault that snapshots critical hotel telemetry (CCTV feeds, door logs, BLE positioning) the moment an incident is triggered.
+## 🚀 Key Features
 
-## Architecture Architecture
+*   **Neural Surveillance**: Real-time video classification using the VideoMAE-V2 architecture.
+*   **Zero-Click Dispatch**: Automated escalation of incidents (Abuse, Assault, Fire, etc.) directly to the command center.
+*   **Tactical Dashboard**: A high-fidelity, glassmorphic interface for security operators providing live telemetry and sector maps.
+*   **Evidence Vault**: Secure, encrypted storage of incident payloads, STT transcripts, and synchronized CCTV snapshots.
+*   **Multi-Channel Escalation**: Automated SMS notification via Twilio based on incident severity and type.
 
+## 🧠 AI Intelligence
+
+Sentinel utilizes the **VideoMAE-Large** model, fine-tuned on the **UCF-Crime Dataset**.
+
+*   **Model Reference**: `OPear/videomae-large-finetuned-UCF-Crime`
+*   **Capabilities**: Detects 13 classes of activity, including Abuse, Arrest, Arson, Assault, Burglary, Explosion, Fighting, RoadAccidents, Robbery, Shooting, Shoplifting, Stealing, and Vandalism.
+*   **Inference Pipeline**: 
+    1. Uniform sampling of 16 frames from surveillance streams.
+    2. Deep feature extraction via Video Vision Transformer.
+    3. Softmax probability classification for threat assessment.
+
+## 🛠️ Technology Stack
+
+*   **Frontend**: Next.js 14 (App Router), Tailwind CSS, Lucide Icons.
+*   **Backend**: Node.js (Next API Routes), FastAPI (Python AI Inference).
+*   **Database**: Supabase (PostgreSQL) with Row-Level Security.
+*   **Real-time**: Pusher (WebSockets) for millisecond-latency alert broadcasting.
+*   **Auth**: NextAuth.js with JWT Strategy & RBAC (Role-Based Access Control).
+
+## 🔄 System Workflow
+
+```mermaid
+sequenceDiagram
+    participant U as Surveillance Stream
+    participant AI as VideoMAE Neural Net (FastAPI)
+    participant B as Sentinel Backend (Next.js)
+    participant D as Supabase DB
+    participant P as Pusher (Real-time)
+    participant C as Command Center Dashboard
+
+    U->>AI: Upload Footage Packet
+    AI->>AI: Frame Sampling & Neural Inference
+    AI->>B: POST /api/ml/predict (Prediction Results)
+    B->>B: Category Mapping (AI -> Tactical Protocol)
+    B->>D: Store Incident & Lock Evidence
+    B->>P: Broadcast "new-incident"
+    P->>C: Push Alert to UI
+    C->>C: Trigger Audio Alarm & Visual Badge
 ```
-[ GUEST DEVICE ]               [ IOT HARDWARE ]
-  Next.js PWA                   BLE Key Card
-      │                              │
-(Covert Triggers)              (Triple Tap)
-      │                              │
-      v                              v
-[ ENCRYPTION LAYER ]           [ BLE GATEWAY ]
- AES-256 / XOR                   Local Network
-      │                              │
-      └─────────┐          ┌─────────┘
-                v          v
-          [ NEXT.JS API / SERVER ]
-          POST /api/v1/telemetry
-                │          │
-        ┌───────┴──────┐   └─► [ PUSHER WEBSOCKETS ]
-        v              v               │
-[ PRISMA/SQLITE ] [ VAULT ]            │
-    DB Store      Evidence             v
-                               [ TACTICAL DISPATCH ]
-                             Responder UI / Next.js
-```
 
-## Security Model
+## ⚙️ Installation & Setup
 
-1. **Covert API Routing:** Endpoint is disguised as `POST /api/v1/telemetry` mimicking normal app analytics. 
-2. **Zero-Trace Client UI:** The trigger methods never produce visual feedback indicating an SOS.
-3. **Payload Encryption:** Client payloads are AES-256-GCM encrypted; keys exist only in server memory.
-4. **Server-Side Immutability:** Once the SOS payload hits the server, it creates an incident and locks evidence atomically.
-5. **No Client Cancellation:** Guests cannot cancel an alert. Only a Manager or Admin can cancel with an audited reason.
-6. **Role-Based Redaction:** Responder roles only see floor/zone data. PI (Guest Identity) is redacted unless assigned Manager/Admin roles.
+1.  **Clone the infrastructure**:
+    ```bash
+    git clone [repository-url]
+    cd onFire
+    ```
 
-## Setup Instructions
+2.  **Install dependencies**:
+    ```bash
+    npm install
+    ```
 
-1. `npm install`
-2. Configure `.env` using `.env.example` as a template.
-3. `npx prisma migrate dev --name init`
-4. `npx ts-node prisma/seed.ts`
-5. `npm run dev`
+3.  **Environment Configuration**:
+    Create a `.env.local` file with the following:
+    ```env
+    NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+    SUPABASE_SERVICE_ROLE_KEY=your_service_key
+    NEXT_PUBLIC_PUSHER_KEY=your_pusher_key
+    NEXT_PUBLIC_PUSHER_CLUSTER=your_cluster
+    PUSHER_SECRET=your_pusher_secret
+    AUTH_SECRET=your_nextauth_secret
+    ```
 
-## Demo Walkthrough
+4.  **Run Development Server**:
+    ```bash
+    npm run dev
+    ```
 
-1. Open `http://localhost:3000/dashboard` and log in as `admin@sentinel.com` (pw: `demo1234`).
-2. Observe the command center UI, note the active incident seeded from DB.
-3. In a new incognito window, open `http://localhost:3000/home`.
-4. Click the hotel logo "S" precisely 3 times within 1.5 seconds.
-5. Observe that the UI does NOT change, maintaining perfect covert operation.
-6. Switch back to the Responder Dashboard. A new incident suddenly appears via Pusher websockets with an audible alert.
-7. Click the Incident card. Escalate or Acknowledge.
-8. Check the Escalation Timer (which turns red under 60s).
-9. Attempt to access Evidence as a Security role (blocked), then as Admin (granted).
+## 💂‍♂️ Operational Protocols
 
-## Role Credentials
+*   **Lobby/Front Desk**: Access via internal override (Triple-tap logo interaction).
+*   **Security Teams**: Real-time push alerts with severity levels (MEDIUM -> HIGH -> CRITICAL).
+*   **Command Center**: Full oversight of all sectors via the Neural Analysis module.
 
-| Email | Password | Role | Permissions |
-|-------|----------|------|-------------|
-| guest@sentinel.com | demo1234 | GUEST | Access PWA triggers |
-| officer@sentinel.com | demo1234 | SECURITY | Access Dashboard, ACK incidents |
-| mgr@sentinel.com | demo1234 | MANAGER | Access Dashboard, Cancel incidents, View Guest ID |
-| admin@sentinel.com | demo1234 | ADMIN | All above + Access Evidence Vault |
+---
+**SENTINEL** - *Precision Security Through Neural Intelligence.*

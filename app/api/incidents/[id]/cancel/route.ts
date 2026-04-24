@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/app/api/auth/[...nextauth]/route";
+import { auth } from "@/auth";
 import { supabase } from "@/lib/supabase";
 import { hasRole } from "@/lib/rbac";
 import { logAudit } from "@/lib/audit";
@@ -19,7 +19,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const incidentId = params.id;
 
   try {
-    const { data: updated, error } = await supabase.from("Incident")
+    const { data: updated, error } = await (supabase.from("Incident") as any)
       .update({
         status: "CANCELLED",
         cancelledById: userId,
