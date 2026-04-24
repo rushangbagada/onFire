@@ -12,6 +12,7 @@ interface Incident {
   triggerMethod: string;
   createdAt: string;
   guestId?: string | null;
+  type?: string; 
 }
 
 export function IncidentCard({ incident, userRole, onAck }: { incident: Incident, userRole: string, onAck?: (id: string) => void }) {
@@ -60,6 +61,9 @@ export function IncidentCard({ incident, userRole, onAck }: { incident: Incident
       <div className="flex flex-wrap gap-2 text-xs uppercase font-medium">
         <span className="px-2 py-1 bg-black/50 rounded-md border border-white/10">TRG: {incident.triggerMethod}</span>
         <span className="px-2 py-1 bg-black/50 rounded-md border border-white/10">STS: {incident.status}</span>
+        {incident.type && (
+          <span className="px-2 py-1 bg-red-500/20 text-red-100 rounded-md border border-red-500/30 font-bold">TYPE: {incident.type.toUpperCase()}</span>
+        )}
         {(userRole === "MANAGER" || userRole === "ADMIN") && incident.guestId && (
           <span className="px-2 py-1 bg-white/10 rounded-md border border-white/20 text-white">ID: {incident.guestId}</span>
         )}

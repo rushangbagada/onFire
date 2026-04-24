@@ -32,34 +32,46 @@ function calculateSeverity(transcript: string, threatScore: number): string {
   return "LOW";
 }
 
-// Classifier for the incident type
-function classifyIncident(transcript: string): string {
-  // Hardcoded to Assumed Medical for now until fine-tuned HF model is ready
-  return "Medical"; 
-}
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { audioTranscript, videoThreatScore, hotelId, roomNumber } = body;
-
+    console.log("[API] Incoming Prediction Request:", body);
+    const { audioTranscript, videoThreatScore, hotelId, roomNumber, prediction } = body;
     let activeHotelId = hotelId;
+
     if (!activeHotelId || activeHotelId === "DEMO-HOTEL-ID") {
-      const { data: hotel } = await supabase.from("Hotel").select("id").limit(1).single();
+      const { data: hotelData } = await supabase.from("Hotel").select("id").limit(1).single();
+      const hotel: any = hotelData;
       if (hotel?.id) {
         activeHotelId = hotel.id;
+        console.log("[API] Resolved DEMO-HOTEL-ID to:", activeHotelId);
       }
     }
 
     if (!activeHotelId || !roomNumber) {
+      console.error("[API] Validation Failed: Missing hotelId or roomNumber");
       return NextResponse.json(
         { ok: false, error: "Missing required fields: hotelId, roomNumber" }, 
         { status: 400 }
       );
     }
 
-    // 1. Run local classifier
-    const type = classifyIncident(audioTranscript || "");
+    // 1. Resolve incident type from AI prediction using mapping
+    const aiLabel = prediction?.toLowerCase() || "";
+    let type = "General";
+    
+    // Map VideoMAE / UCF-Crime labels to Sentinel Categories
+    if (["abuse", "arrest", "assault", "fighting", "robbery", "shooting"].some(k => aiLabel.includes(k))) {
+      type = "Assault";
+    } else if (["arson", "explosion"].some(k => aiLabel.includes(k))) {
+      type = "Fire";
+    } else if (["roadaccidents"].some(k => aiLabel.includes(k))) {
+      type = "Medical";
+    } else if (prediction) {
+      type = prediction; // Use the raw AI label if it's something else
+    }
+    
     const severity = calculateSeverity(audioTranscript || "", videoThreatScore || 0);
 
     // 2. Prepare payload for evidence locking & database
@@ -80,12 +92,17 @@ export async function POST(req: Request) {
     }
     const encryptedPayload = btoa(obfuscated);
 
+    // Parse floor and zone from roomNumber
+    const floor = parseInt(roomNumber.substring(0, 1)) || 1;
+    const numericRoom = parseInt(roomNumber.replace(/\D/g, "")) || 101;
+    const zone = numericRoom % 2 === 0 ? "B" : "A";
+
     // 3. Insert new incident into Supabase
-    const { data, error } = await supabase.from("Incident").insert({
+    const { data, error } = await (supabase.from("Incident") as any).insert({
       hotelId: activeHotelId,
       roomNumber,
-      floor: parseInt(roomNumber.substring(0, 1)) || 1,
-      zone: parseInt(roomNumber) % 2 === 0 ? "B" : "A",
+      floor,
+      zone,
       triggerMethod: "ML_FUSION",
       status: "ACTIVE",
       severity: severity,
@@ -95,8 +112,8 @@ export async function POST(req: Request) {
     const incident: any = data;
 
     if (error || !incident) {
-      console.error("Failed to create incident from ML pipeline:", error);
-      return NextResponse.json({ ok: false, error: "Database error" }, { status: 500 });
+      console.error("[API] Database Insertion Failed:", error);
+      return NextResponse.json({ ok: false, error: "Database error: " + error?.message }, { status: 500 });
     }
 
     // 4. Lock evidence

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { format } from "date-fns";
 
 export default async function EvidenceVault({ params }: { params: { id: string } }) {
-  const { data: incident } = await supabase.from("Incident").select("*").eq("id", params.id).single();
+  const { data: incidentData } = await supabase.from("Incident").select("*").eq("id", params.id).single();
+  const incident: any = incidentData;
   
   if (!incident) {
      return <div className="p-8 text-white">Incident Evidence not found.</div>;

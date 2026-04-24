@@ -20,9 +20,10 @@ export async function startEscalation(incidentId: string, hotelId: string) {
   // T+30s: Escalate to HIGH
   timers.push(setTimeout(async () => {
     try {
-      const { data: incident } = await supabase.from("Incident").select("*").eq("id", incidentId).single();
+      const { data: incidentData } = await supabase.from("Incident").select("*").eq("id", incidentId).single();
+      const incident: any = incidentData;
       if (incident?.status === "ACTIVE") {
-        const { data: updated } = await supabase.from("Incident")
+        const { data: updated } = await (supabase.from("Incident") as any)
           .update({ severity: "HIGH", escalationLevel: 1 })
           .eq("id", incidentId)
           .select()
@@ -57,9 +58,10 @@ export async function startEscalation(incidentId: string, hotelId: string) {
   // T+3min: Notify specific team based on type via SMS
   timers.push(setTimeout(async () => {
     try {
-      const { data: incident } = await supabase.from("Incident").select("*").eq("id", incidentId).single();
+      const { data: incidentData } = await supabase.from("Incident").select("*").eq("id", incidentId).single();
+      const incident: any = incidentData;
       if (incident?.status === "ACTIVE" || !incident?.ackAt) {
-        await supabase.from("Incident")
+        await (supabase.from("Incident") as any)
           .update({ escalationSentAt: new Date().toISOString(), escalationLevel: 2 })
           .eq("id", incidentId);
         
@@ -78,9 +80,10 @@ export async function startEscalation(incidentId: string, hotelId: string) {
   // T+5min: Notify Manager and Teams again via SMS
   timers.push(setTimeout(async () => {
     try {
-      const { data: incident } = await supabase.from("Incident").select("*").eq("id", incidentId).single();
+      const { data: incidentData } = await supabase.from("Incident").select("*").eq("id", incidentId).single();
+      const incident: any = incidentData;
       if (incident?.status === "ACTIVE") {
-        await supabase.from("Incident")
+        await (supabase.from("Incident") as any)
           .update({ severity: "CRITICAL", escalationLevel: 3 })
           .eq("id", incidentId);
         
@@ -100,7 +103,8 @@ export async function startEscalation(incidentId: string, hotelId: string) {
   // T+10min: Re-lock evidence
   timers.push(setTimeout(async () => {
     try {
-      const { data: incident } = await supabase.from("Incident").select("*").eq("id", incidentId).single();
+      const { data: incidentData } = await supabase.from("Incident").select("*").eq("id", incidentId).single();
+      const incident: any = incidentData;
       if (incident) {
         await lockEvidence(incidentId, incident, "T+10 DELAYED SNAPSHOT");
       }

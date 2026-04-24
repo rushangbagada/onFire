@@ -31,7 +31,7 @@ export async function lockEvidence(incidentId: string, incidentData: any, encryp
     { type: "TRIGGER_PAYLOAD", data: encryptedPayload },
   ];
 
-  await supabase.from("Evidence").insert(
+  await (supabase.from("Evidence") as any).insert(
     evidences.map(ev => ({
       incidentId,
       type: ev.type,

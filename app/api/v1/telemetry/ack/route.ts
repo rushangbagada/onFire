@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/app/api/auth/[...nextauth]/route";
+import { auth } from "@/auth";
 import { supabase } from "@/lib/supabase";
 import { hasRole } from "@/lib/rbac";
 import { pusher } from "@/lib/pusher";
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const userName = session?.user?.name as string;
 
   try {
-    const { data: updated, error } = await supabase.from("Incident")
+    const { data: updated, error } = await (supabase.from("Incident") as any)
       .update({
         status: "ACKNOWLEDGED",
         responderId: userId,

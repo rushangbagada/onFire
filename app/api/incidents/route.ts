@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/app/api/auth/[...nextauth]/route";
+import { auth } from "@/auth";
 import { supabase } from "@/lib/supabase";
 import { canViewGuestIdentity } from "@/lib/rbac";
 
@@ -13,14 +13,15 @@ export async function GET(req: Request) {
   const status = url.searchParams.get("status");
   const floor = url.searchParams.get("floor");
 
-  let query = supabase.from("Incident").select("*, responder:User(name)").eq("hotelId", session.user.hotelId).order("createdAt", { ascending: false }).limit(50);
+  let query = supabase.from("Incident").select("*, responder:User(name)").eq("hotelId", (session.user as any).hotelId).order("createdAt", { ascending: false }).limit(50);
 
   if (status) query = query.eq("status", status);
   if (floor) query = query.eq("floor", parseInt(floor));
 
   try {
-    const { data: incidents, error } = await query;
+    const { data: incidentsData, error } = await query;
     if (error) throw error;
+    const incidents: any[] = incidentsData || [];
 
     const hideIdentity = !canViewGuestIdentity(session);
 
